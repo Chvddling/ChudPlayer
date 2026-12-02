@@ -69,7 +69,13 @@ class VideoActions(
     private val openPlayer: () -> Unit,
     private val openChannelPage: (String) -> Unit,
     private val openPlaylistPage: (String) -> Unit,
+    val downloader: newpipe.desktop.download.Downloader,
+    /** No music folder set yet: open Settings so one can be picked. */
+    private val needMusicFolder: () -> Unit,
 ) {
+    /** Saves the song into "<music folder>\Downloads". */
+    fun download(item: VideoItem) { if (!downloader.download(item)) needMusicFolder() }
+
     /** A click on a song: add it to the queue and play it now (the rest of the queue stays). */
     fun play(item: VideoItem) { player.addAndPlay(item); openPlayer() }
     fun openChannel(url: String?) { if (!url.isNullOrBlank()) openChannelPage(url) }
@@ -99,11 +105,7 @@ class VideoActions(
             else "Go to channel${if (item.uploader.isNotBlank()) ": " + item.uploader else ""}"
             menu += ContextMenuItem(label) { openChannel(item.uploaderUrl) }
         }
-        // Quick "add to" entries for the first few playlists that don't have it yet
-        playlists.playlists
-            .filter { p -> p.items.none { it.url == item.url } }
-            .take(6)
-            .forEach { p -> menu += ContextMenuItem("    Add to “${p.name}”") { playlists.add(p.id, listOf(item)) } }
+        if (downloader.canDownload(item)) menu += ContextMenuItem("Download") { download(item) }
         menu += extra
         if (player.queue.isNotEmpty()) {
             menu += ContextMenuItem("Save current queue as playlist… (${player.queue.size})") { saveQueueAsPlaylist() }

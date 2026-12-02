@@ -63,7 +63,7 @@ class ChannelDetails(
 class NoStreamsException(msg: String) : Exception(msg)
 
 /** All talking to NewPipeExtractor lives here. Every function blocks: call it from Dispatchers.IO. */
-class YouTubeRepo(private val squid: SubsonicClient) {
+class YouTubeRepo(val squid: SubsonicClient) {
     private fun np(service: Service): StreamingService = when (service) {
         Service.YOUTUBE -> ServiceList.YouTube
         Service.SOUNDCLOUD -> ServiceList.SoundCloud

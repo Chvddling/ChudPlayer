@@ -281,6 +281,7 @@ fun StatusBar(
     onSettings: () -> Unit,
     onTray: () -> Unit,
     remoteOn: Boolean,
+    downloadStatus: String = "",
 ) {
     Row(
         Modifier.fillMaxWidth().height(28.dp).background(Gloss.statusBar).themed().edgeLine(bottom = false).padding(horizontal = 12.dp),
@@ -302,7 +303,12 @@ fun StatusBar(
             modes,
             if (player.queue.size > 1) "hold & drag songs to reorder" else "",
         ).filter { it.isNotEmpty() }.joinToString(" · ")
-        Text(info, color = Aero.textDim, fontSize = 11.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(
+            downloadStatus.ifEmpty { info },
+            color = if (downloadStatus.isNotEmpty()) Aero.link else Aero.textDim,
+            fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
 
         val release = updater.available
         if (release != null) {

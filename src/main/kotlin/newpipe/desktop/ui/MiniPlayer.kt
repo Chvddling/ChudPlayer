@@ -38,6 +38,7 @@ import newpipe.desktop.player.PlayerController
 fun MiniPlayerWindow(player: PlayerController, onClose: () -> Unit, onRestore: () -> Unit) {
     val state = rememberWindowState(size = DpSize(520.dp, 168.dp), position = WindowPosition(Alignment.BottomEnd))
     Window(
+        icon = newpipe.desktop.AppIcon,
         onCloseRequest = onClose,
         state = state,
         title = "ChudPlayer – mini player",

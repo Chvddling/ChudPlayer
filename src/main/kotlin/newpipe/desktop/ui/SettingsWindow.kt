@@ -110,6 +110,7 @@ fun SettingsWindow(
 ) {
     val state = rememberDialogState(position = WindowPosition(Alignment.Center), size = DpSize(640.dp, 720.dp))
     DialogWindow(
+        icon = newpipe.desktop.AppIcon,
         onCloseRequest = onClose,
         state = state,
         title = "ChudPlayer – Settings",

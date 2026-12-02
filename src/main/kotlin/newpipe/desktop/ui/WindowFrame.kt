@@ -117,12 +117,8 @@ fun FrameWindowScope.GlassWindowFrame(
                             .padding(start = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        // little glowing orb, like the app icon
-                        Box(
-                            Modifier.size(16.dp).clip(CircleShape)
-                                .background(Brush.radialGradient(theme.orb.take(3)))
-                                .border(1.dp, Color.Black, CircleShape),
-                        )
+                        // the app icon
+                        androidx.compose.foundation.Image(newpipe.desktop.AppIcon, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
                             title,

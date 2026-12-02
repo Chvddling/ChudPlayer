@@ -1,5 +1,6 @@
 package newpipe.desktop
 
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -83,27 +84,13 @@ class Nav(
 /** The main window's state, for the tray (set once the window exists). */
 private var mainWindow0: androidx.compose.ui.window.WindowState? = null
 
-/** Tray icon: a small glossy blue orb with a play sign. */
-private object TrayIcon : androidx.compose.ui.graphics.painter.Painter() {
-    override val intrinsicSize = androidx.compose.ui.geometry.Size(32f, 32f)
-    override fun androidx.compose.ui.graphics.drawscope.DrawScope.onDraw() {
-        val r = size.minDimension / 2f
-        drawCircle(
-            brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                listOf(androidx.compose.ui.graphics.Color(0xFFD8F0FF), androidx.compose.ui.graphics.Color(0xFF3E9BEA), androidx.compose.ui.graphics.Color(0xFF0E4C90)),
-                center = androidx.compose.ui.geometry.Offset(center.x, size.height * 0.3f),
-                radius = r * 1.6f,
-            ),
-            radius = r,
-        )
-        val path = androidx.compose.ui.graphics.Path().apply {
-            moveTo(size.width * 0.40f, size.height * 0.28f)
-            lineTo(size.width * 0.74f, size.height * 0.50f)
-            lineTo(size.width * 0.40f, size.height * 0.72f)
-            close()
-        }
-        drawPath(path, androidx.compose.ui.graphics.Color.White)
-    }
+/** ChudPlayer's icon (window, taskbar, tray and title bar). */
+val AppIcon: androidx.compose.ui.graphics.painter.Painter by lazy {
+    val bytes = AppState::class.java.getResourceAsStream("/chudplayer/icon.png")!!.use { it.readBytes() }
+    androidx.compose.ui.graphics.painter.BitmapPainter(
+        org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap(),
+        filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+    )
 }
 
 class AppState {
@@ -155,6 +142,12 @@ fun main() {
         val search = remember { SearchState(repo, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
         val bgScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
         val local = remember { LocalState(settings, bgScope) }
+        val downloader = remember {
+            newpipe.desktop.download.Downloader(settings) { repo.squid }.also { d ->
+                // if the Downloads folder is open under My Music, show the new song right away
+                d.onSaved = { f -> if (local.selected?.absolutePath == f.parentFile?.absolutePath) local.open(f.parentFile, remember = false) }
+            }
+        }
         val actions = remember {
             VideoActions(
                 player = player,
@@ -173,6 +166,8 @@ fun main() {
                     }
                 },
                 openPlaylistPage = { url -> app.go(Nav(Screen.RemotePlaylist, remote = RemotePlaylistState(url, repo, bgScope))) },
+                downloader = downloader,
+                needMusicFolder = { app.settingsOpen = true },
             )
         }
         val updater = remember { Updater(bgScope) }
@@ -217,7 +212,7 @@ fun main() {
         // ---------- system tray ----------
         val trayState = rememberTrayState()
         Tray(
-            icon = TrayIcon,
+            icon = AppIcon,
             state = trayState,
             tooltip = player.current?.let { "ChudPlayer – ${it.title}" } ?: "ChudPlayer",
             onAction = { fromTray() },
@@ -252,6 +247,7 @@ fun main() {
 
         val maximizer = remember { WindowMaximizer() }
         Window(
+            icon = AppIcon,
             onCloseRequest = {
                 if (settings.value.closeToTray) toTray() else quit()
             },
@@ -326,6 +322,7 @@ fun main() {
                                 onUpdateYtDlp = { bgScope.launch { YtDlp.ensure(force = true) } },
                                 onSettings = { app.settingsOpen = true },
                                 onTray = { toTray() },
+                                downloadStatus = downloader.status,
                                 remoteOn = remote.running,
                             )
                         }

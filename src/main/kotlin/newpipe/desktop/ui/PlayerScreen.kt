@@ -200,6 +200,7 @@ private fun InfoStrip(player: PlayerController, actions: VideoActions) {
                 if (stats.isNotEmpty()) Text("  ·  $stats", color = Aero.textDim, fontSize = 11.sp, maxLines = 1)
             }
         }
+        if (actions.downloader.canDownload(item)) GlossButton("Download", { actions.download(item) })
         GlossButton("+ Playlist", { actions.addToPlaylist(listOf(item)) })
     }
 }
