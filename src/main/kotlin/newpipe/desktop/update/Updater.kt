@@ -23,7 +23,8 @@ import java.util.zip.ZipInputStream
 object AppInfo {
     const val NAME = "ChudPlayer"
     const val REPO = "Chvddling/ChudPlayer"
-    const val ZIP_NAME = "ChudPlayer-windows-x64.zip"
+    /** The release file for this system. */
+    val ZIP_NAME = if (newpipe.desktop.Os.isWindows) "ChudPlayer-windows-x64.zip" else "ChudPlayer-linux-x64.tar.gz"
 
     private val props = Properties().apply {
         AppInfo::class.java.getResourceAsStream("/chudplayer/appinfo.properties")?.use { load(it) }
@@ -47,7 +48,12 @@ fun isNewer(candidate: String, current: String): Boolean {
 
 fun openInBrowser(url: String) {
     runCatching { Desktop.getDesktop().browse(URI(url)) }
-        .onFailure { runCatching { ProcessBuilder("cmd", "/c", "start", "\"\"", url).start() } }
+        .onFailure {
+            runCatching {
+                if (newpipe.desktop.Os.isWindows) ProcessBuilder("cmd", "/c", "start", "\"\"", url).start()
+                else ProcessBuilder("xdg-open", url).start()
+            }
+        }
 }
 
 /**
@@ -64,12 +70,14 @@ class Updater(private val scope: CoroutineScope) {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** The folder holding ChudPlayer.exe, or null when running from Gradle (no self-update then). */
+    /**
+     * The app folder: the one holding ChudPlayer.exe on Windows, the "ChudPlayer" folder
+     * (with bin/ChudPlayer inside) on Linux. Null when running from Gradle (no self-update then).
+     */
     val appDir: File? = runCatching {
-        ProcessHandle.current().info().command().orElse(null)
-            ?.let { File(it) }
-            ?.takeIf { it.name.equals("ChudPlayer.exe", ignoreCase = true) }
-            ?.parentFile
+        val exe = ProcessHandle.current().info().command().orElse(null)?.let { File(it) }
+        if (newpipe.desktop.Os.isWindows) exe?.takeIf { it.name.equals("ChudPlayer.exe", ignoreCase = true) }?.parentFile
+        else exe?.takeIf { it.name == "ChudPlayer" && it.parentFile?.name == "bin" }?.parentFile?.parentFile
     }.getOrNull()
 
     fun check(manual: Boolean) {
@@ -132,12 +140,17 @@ class Updater(private val scope: CoroutineScope) {
             busy = true
             try {
                 val newAppFolder = withContext(Dispatchers.IO) { downloadAndUnpack(release) }
-                val script = withContext(Dispatchers.IO) { writeScript(newAppFolder, dir) }
+                val pid = ProcessHandle.current().pid().toString()
                 status = "Restarting to finish the update…"
-                ProcessBuilder(
-                    "cmd", "/c", "start", "\"\"", "/min",
-                    script.absolutePath, ProcessHandle.current().pid().toString(),
-                ).start()
+                if (newpipe.desktop.Os.isWindows) {
+                    val script = withContext(Dispatchers.IO) { writeScript(newAppFolder, dir) }
+                    ProcessBuilder("cmd", "/c", "start", "\"\"", "/min", script.absolutePath, pid).start()
+                } else {
+                    val script = withContext(Dispatchers.IO) { writeLinuxScript(newAppFolder, dir) }
+                    val cmd = if (newpipe.desktop.Os.which("setsid") != null) listOf("setsid", "sh", script.absolutePath, pid)
+                    else listOf("sh", script.absolutePath, pid)
+                    ProcessBuilder(cmd).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectErrorStream(true).start()
+                }
                 exitApp()
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -186,6 +199,16 @@ class Updater(private val scope: CoroutineScope) {
 
         status = "Unpacking…"
         val unpacked = File(root, "unpacked").apply { mkdirs() }
+        if (!newpipe.desktop.Os.isWindows) {
+            // Linux: a .tar.gz holding ChudPlayer/bin/ChudPlayer (tar keeps the file permissions)
+            if (!newpipe.desktop.Os.run("tar", "-xzf", zip.absolutePath, "-C", unpacked.absolutePath)) {
+                throw IllegalStateException("Could not unpack the update")
+            }
+            return unpacked.walkTopDown().maxDepth(4)
+                .firstOrNull { it.isFile && it.name == "ChudPlayer" && it.parentFile.name == "bin" }
+                ?.parentFile?.parentFile
+                ?: throw IllegalStateException("bin/ChudPlayer not found in the update")
+        }
         val rootPath = unpacked.canonicalPath + File.separator
         ZipInputStream(zip.inputStream().buffered()).use { zin ->
             while (true) {
@@ -203,6 +226,27 @@ class Updater(private val scope: CoroutineScope) {
             .firstOrNull { it.isFile && it.name.equals("ChudPlayer.exe", ignoreCase = true) }
             ?.parentFile
             ?: throw IllegalStateException("ChudPlayer.exe not found in the update")
+    }
+
+    /** Linux: wait for ChudPlayer to close, swap the folder contents, start it again. */
+    private fun writeLinuxScript(newApp: File, appDir: File): File {
+        val script = File(System.getProperty("java.io.tmpdir"), "chudplayer-update.sh")
+        fun q(f: File) = "'" + f.absolutePath.replace("'", "'\\''") + "'"
+        val text = """
+            #!/bin/sh
+            PID="${'$'}1"
+            while kill -0 "${'$'}PID" 2>/dev/null; do sleep 1; done
+            sleep 1
+            find ${q(appDir)} -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+            cp -a ${q(newApp)}/. ${q(appDir)}/
+            chmod +x ${q(File(appDir, "bin/ChudPlayer"))}
+            nohup ${q(File(appDir, "bin/ChudPlayer"))} >/dev/null 2>&1 &
+            rm -rf ${q(newApp.parentFile.parentFile)}
+            rm -f "${'$'}0"
+        """.trimIndent() + "\n"
+        script.writeText(text)
+        script.setExecutable(true)
+        return script
     }
 
     private fun writeScript(newApp: File, appDir: File): File {

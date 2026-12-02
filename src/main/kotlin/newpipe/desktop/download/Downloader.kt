@@ -236,41 +236,75 @@ class Downloader(
     }
 }
 
-/** FFmpeg, fetched on first use (yt-dlp's own Windows build), kept next to yt-dlp. */
+/**
+ * FFmpeg, fetched on first use (yt-dlp's own builds) and kept next to yt-dlp.
+ * On Linux an ffmpeg already installed on the system is used when there is one.
+ */
 object FFmpeg {
-    private const val URL = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
-    val dir: File = File(AppDirs.dir, "bin")
-    private val exe = File(dir, "ffmpeg.exe")
-    private val probe = File(dir, "ffprobe.exe")
+    private val win = newpipe.desktop.Os.isWindows
+    private val URL = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/" +
+        if (win) "ffmpeg-master-latest-win64-gpl.zip" else "ffmpeg-master-latest-linux64-gpl.tar.xz"
+    private val ownDir: File = File(AppDirs.dir, "bin")
+    private val sfx = newpipe.desktop.Os.exeSuffix
+    private fun ownReady() = File(ownDir, "ffmpeg$sfx").isFile && File(ownDir, "ffprobe$sfx").isFile
+    private fun systemDir(): File? = if (win) null else newpipe.desktop.Os.which("ffmpeg")
+        ?.takeIf { newpipe.desktop.Os.which("ffprobe") != null }?.parentFile
 
-    fun ready() = exe.isFile && probe.isFile
+    /** The folder holding ffmpeg and ffprobe (for yt-dlp's --ffmpeg-location). */
+    val dir: File get() = if (ownReady()) ownDir else systemDir() ?: ownDir
+
+    fun ready() = ownReady() || systemDir() != null
 
     fun install() {
-        dir.mkdirs()
-        val zip = File(dir, "ffmpeg.zip.part")
+        ownDir.mkdirs()
+        val archive = File(ownDir, if (win) "ffmpeg.zip.part" else "ffmpeg.tar.xz.part")
         val req = Request.Builder().url(URL).header("User-Agent", "ChudPlayer/${AppInfo.version}").build()
         Http.client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw IllegalStateException("FFmpeg download failed (${resp.code})")
-            resp.body?.byteStream()?.use { input -> zip.outputStream().use { input.copyTo(it) } }
+            resp.body?.byteStream()?.use { input -> archive.outputStream().use { input.copyTo(it) } }
                 ?: throw IllegalStateException("empty FFmpeg download")
         }
         try {
-            ZipInputStream(zip.inputStream().buffered()).use { z ->
-                while (true) {
-                    val e = z.nextEntry ?: break
-                    val name = e.name.substringAfterLast('/')
-                    if (!e.isDirectory && (name == "ffmpeg.exe" || name == "ffprobe.exe")) {
-                        val tmp = File(dir, "$name.part")
-                        tmp.outputStream().use { z.copyTo(it) }
-                        val target = File(dir, name)
-                        if (target.exists()) target.delete()
-                        tmp.renameTo(target)
-                    }
+            if (win) unzip(archive) else untar(archive)
+        } finally {
+            archive.delete()
+        }
+        if (!ownReady()) throw IllegalStateException("FFmpeg could not be installed")
+    }
+
+    private fun unzip(zip: File) {
+        ZipInputStream(zip.inputStream().buffered()).use { z ->
+            while (true) {
+                val e = z.nextEntry ?: break
+                val name = e.name.substringAfterLast('/')
+                if (!e.isDirectory && (name == "ffmpeg.exe" || name == "ffprobe.exe")) {
+                    val tmp = File(ownDir, "$name.part")
+                    tmp.outputStream().use { z.copyTo(it) }
+                    val target = File(ownDir, name)
+                    if (target.exists()) target.delete()
+                    tmp.renameTo(target)
                 }
             }
-        } finally {
-            zip.delete()
         }
-        if (!ready()) throw IllegalStateException("FFmpeg could not be installed")
+    }
+
+    /** Linux: unpack with the system's tar (xz support is standard). */
+    private fun untar(tarXz: File) {
+        val tmp = File(ownDir, "ffmpeg-unpack").apply { deleteRecursively(); mkdirs() }
+        try {
+            if (!newpipe.desktop.Os.run("tar", "-xJf", tarXz.absolutePath, "-C", tmp.absolutePath)) {
+                throw IllegalStateException("could not unpack FFmpeg (is xz installed?)")
+            }
+            for (name in listOf("ffmpeg", "ffprobe")) {
+                val found = tmp.walkTopDown().firstOrNull { it.isFile && it.name == name && it.parentFile.name == "bin" }
+                    ?: throw IllegalStateException("$name missing in the FFmpeg download")
+                val target = File(ownDir, name)
+                if (target.exists()) target.delete()
+                found.copyTo(target)
+                target.setExecutable(true)
+            }
+        } finally {
+            tmp.deleteRecursively()
+        }
     }
 }

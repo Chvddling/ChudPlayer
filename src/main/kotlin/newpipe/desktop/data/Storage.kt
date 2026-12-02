@@ -11,9 +11,13 @@ import java.util.UUID
 import java.util.concurrent.Executors
 
 object AppDirs {
-    /** %APPDATA%\ChudPlayer. Data from the old "NewPipeDesktop" folder is copied over once. */
+    /**
+     * %APPDATA%\ChudPlayer on Windows, ~/.config/ChudPlayer on Linux.
+     * Data from the old "NewPipeDesktop" folder is copied over once.
+     */
     val dir: File = run {
-        val base = File(System.getenv("APPDATA") ?: System.getProperty("user.home"))
+        val base = if (newpipe.desktop.Os.isWindows) File(System.getenv("APPDATA") ?: System.getProperty("user.home"))
+        else File(System.getenv("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() } ?: (System.getProperty("user.home") + "/.config"))
         val dir = File(base, "ChudPlayer")
         val old = File(base, "NewPipeDesktop")
         if (!dir.exists() && old.isDirectory) runCatching { old.copyRecursively(dir, overwrite = false) }

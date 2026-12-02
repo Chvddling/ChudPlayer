@@ -10,6 +10,18 @@ the Android [NewPipe](https://newpipe.net) app uses to read YouTube and SoundClo
 <img width="500" height="400" alt="Screenshot 2026-11-25 031947" src="https://github.com/user-attachments/assets/979657df-360a-4974-b312-24cb76e2dbcb" />
 
 
+## Linux
+
+ChudPlayer also runs on Linux (x64), with every feature.
+
+1. Install libmpv: Debian/Ubuntu/Mint `sudo apt install libmpv2` (older Ubuntu: `libmpv1`), Fedora `sudo dnf install mpv-libs`, Arch `sudo pacman -S mpv`.
+2. Download `ChudPlayer-linux-x64.tar.gz` from the latest release, unpack it in your home folder and run `ChudPlayer/bin/ChudPlayer`.
+3. Optional: `ChudPlayer/add-to-menu.sh` adds it to your applications menu.
+
+This version updates itself like the Windows one. There is also a `.deb` (installs to /opt, no self-update).
+Settings live in `~/.config/ChudPlayer`. Downloads use the system's ffmpeg if installed, otherwise ChudPlayer fetches its own.
+The tray icon needs a desktop with a system tray (KDE, Cinnamon, XFCE…; GNOME needs the AppIndicator extension).
+
 ## Phone remote (Android)
 
 **ChudPlayer Remote** controls ChudPlayer from your phone over your home Wi-Fi. You can see what's playing,

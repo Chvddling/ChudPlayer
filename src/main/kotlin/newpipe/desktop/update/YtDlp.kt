@@ -27,10 +27,11 @@ import java.util.concurrent.TimeUnit
  * NewPipeExtractor is broken: for search, and (through mpv) for playback.
  */
 object YtDlp {
-    private const val DOWNLOAD_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
+    private val DOWNLOAD_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/" +
+        if (newpipe.desktop.Os.isWindows) "yt-dlp.exe" else "yt-dlp_linux"
     private const val DAY_MS = 24L * 60 * 60 * 1000
 
-    val exe: File = File(AppDirs.dir, "bin/yt-dlp.exe")
+    val exe: File = File(AppDirs.dir, "bin/yt-dlp${newpipe.desktop.Os.exeSuffix}")
     private val stamp = File(AppDirs.dir, "bin/yt-dlp.updated")
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -61,7 +62,7 @@ object YtDlp {
 
     private fun download() {
         exe.parentFile.mkdirs()
-        val tmp = File(exe.parentFile, "yt-dlp.exe.part")
+        val tmp = File(exe.parentFile, exe.name + ".part")
         val req = Request.Builder().url(DOWNLOAD_URL).header("User-Agent", "ChudPlayer/${AppInfo.version}").build()
         Http.client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw IllegalStateException("download failed (${resp.code})")
@@ -69,7 +70,8 @@ object YtDlp {
                 ?: throw IllegalStateException("empty download")
         }
         if (exe.exists()) exe.delete()
-        if (!tmp.renameTo(exe)) throw IllegalStateException("could not save yt-dlp.exe")
+        if (!tmp.renameTo(exe)) throw IllegalStateException("could not save yt-dlp")
+        exe.setExecutable(true)
     }
 
     /** Runs yt-dlp and returns its standard output. */

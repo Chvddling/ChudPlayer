@@ -121,7 +121,9 @@ jobs:
           - NewPipeExtractor: $ex
           - Commit: ${GITHUB_SHA::7}
 
-          **Install:** download ChudPlayer-windows-x64.zip, unzip it anywhere you can write to (e.g. Documents or D:\\Apps), run ChudPlayer.exe.
+          **Windows:** download ChudPlayer-windows-x64.zip, unzip it anywhere you can write to (e.g. Documents or D:\\Apps), run ChudPlayer.exe.
+          **Linux:** install libmpv first (Debian/Ubuntu/Mint: \`sudo apt install libmpv2\` — or libmpv1 on older Ubuntu, Fedora: \`mpv-libs\`, Arch: \`mpv\`). Then unpack ChudPlayer-linux-x64.tar.gz in your home folder and run ChudPlayer/bin/ChudPlayer (\`ChudPlayer/add-to-menu.sh\` adds it to your app menu). Or install ChudPlayer-linux-x64.deb (no self-update).
+          **Phone remote:** ChudPlayerRemote.apk.
           **Update:** ChudPlayer checks for new versions at startup and updates itself (button in the bottom bar)."
           gh release create "v$APP_VERSION" ChudPlayer-windows-x64.zip \
             --title "ChudPlayer $APP_VERSION" \
@@ -135,6 +137,43 @@ jobs:
           name: build-reports
           path: build/reports
           if-no-files-found: ignore
+
+  linux:
+    # The Linux build, attached to the same release as the Windows build.
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      APP_VERSION: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build ChudPlayer for Linux
+        run: |
+          chmod +x gradlew
+          ./gradlew createDistributable packageDeb -PappVersion=$APP_VERSION --console=plain --stacktrace
+
+      - name: Package tar.gz and deb
+        run: |
+          app=build/compose/binaries/main/app/ChudPlayer
+          test -x "$app/bin/ChudPlayer"
+          cp packaging/linux/add-to-menu.sh "$app/"
+          cp packaging/chudplayer.png "$app/lib/ChudPlayer.png"
+          tar -czf ChudPlayer-linux-x64.tar.gz -C build/compose/binaries/main/app ChudPlayer
+          cp build/compose/binaries/main/deb/*.deb ChudPlayer-linux-x64.deb
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v$APP_VERSION" ChudPlayer-linux-x64.tar.gz ChudPlayer-linux-x64.deb --clobber
 
   android:
     # The phone remote app, attached to the same release as the Windows build.

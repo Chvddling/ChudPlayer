@@ -77,7 +77,7 @@ compose.desktop {
         )
 
         nativeDistributions {
-            targetFormats(TargetFormat.Msi, TargetFormat.Exe)
+            targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb)
             packageName = "ChudPlayer"
             packageVersion = appVersion
             description = "ChudPlayer - NewPipe-style YouTube and SoundCloud player"
@@ -94,6 +94,12 @@ compose.desktop {
                 dirChooser = true
                 upgradeUuid = "5b0c8f7e-3f7a-4d0e-9a51-6d2a1e8c4b17"
                 iconFile.set(project.file("packaging/chudplayer.ico"))
+            }
+            linux {
+                iconFile.set(project.file("packaging/chudplayer.png"))
+                shortcut = true
+                menuGroup = "AudioVideo"
+                appCategory = "AudioVideo"
             }
         }
     }

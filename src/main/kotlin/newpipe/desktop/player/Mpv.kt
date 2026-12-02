@@ -24,7 +24,9 @@ interface MpvLib : Library {
     fun mpv_error_string(error: Int): String
 
     companion object {
-        private val names = listOf("mpv-2", "libmpv-2", "mpv", "libmpv")
+        private val names = if (newpipe.desktop.Os.isWindows) listOf("mpv-2", "libmpv-2", "mpv", "libmpv")
+        // Linux: the distro's libmpv (package libmpv2 / mpv-libs / mpv)
+        else listOf("libmpv.so.2", "mpv", "libmpv.so.1", "libmpv.so")
 
         /** Folders searched for libmpv-2.dll. Call before anything touches JNA. */
         fun searchDirs(): List<String> = listOfNotNull(
@@ -49,7 +51,8 @@ interface MpvLib : Library {
                 }
             }
             throw UnsatisfiedLinkError(
-                "libmpv-2.dll not found. Put it in native-resources\\windows\\ (searched: ${searchDirs()}). Cause: ${last?.message}"
+                if (newpipe.desktop.Os.isWindows) "libmpv-2.dll not found. Put it in native-resources\\windows\\ (searched: ${searchDirs()}). Cause: ${last?.message}"
+                else "libmpv not found. Install it with your package manager (Debian/Ubuntu/Mint: libmpv2, Fedora: mpv-libs, Arch: mpv). Cause: ${last?.message}"
             )
         }
     }
