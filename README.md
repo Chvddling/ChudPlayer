@@ -1,4 +1,7 @@
-# ChudPlayer
+<img width="128" height="128" alt="1000023645" src="https://github.com/user-attachments/assets/56232095-82bb-4287-a1c8-876e59365d64" />
+
+
+## ChudPlayer 
 
 An all-in-one player for Windows: YouTube, SoundCloud, Squidify and your own music files. No ads, no account, no tracking,
 background audio, local playlists. It has a dark Windows 7 "smoked glass" look with an iTunes-style layout.
