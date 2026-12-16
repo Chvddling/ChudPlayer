@@ -84,9 +84,9 @@ class Nav(
 /** The main window's state, for the tray (set once the window exists). */
 private var mainWindow0: androidx.compose.ui.window.WindowState? = null
 
-/** ChudPlayer's icon (window, taskbar, tray and title bar). */
+/** ChudTunes's icon (window, taskbar, tray and title bar). */
 val AppIcon: androidx.compose.ui.graphics.painter.Painter by lazy {
-    val bytes = AppState::class.java.getResourceAsStream("/chudplayer/icon.png")!!.use { it.readBytes() }
+    val bytes = AppState::class.java.getResourceAsStream("/chudtunes/icon.png")!!.use { it.readBytes() }
     androidx.compose.ui.graphics.painter.BitmapPainter(
         org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap(),
         filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
@@ -196,7 +196,7 @@ fun main() {
         }
         var autoUpdate by remember { mutableStateOf(settings.value.autoUpdate) }
         LaunchedEffect(Unit) {
-            // Keep the yt-dlp backup fresh, then look for a new ChudPlayer release.
+            // Keep the yt-dlp backup fresh, then look for a new ChudTunes release.
             if (settings.value.ytDlpBackup) bgScope.launch { YtDlp.ensure() }
             if (autoUpdate) updater.check(manual = false)
             // Phone remote: only started if the user turned it on
@@ -214,16 +214,16 @@ fun main() {
         Tray(
             icon = AppIcon,
             state = trayState,
-            tooltip = player.current?.let { "ChudPlayer – ${it.title}" } ?: "ChudPlayer",
+            tooltip = player.current?.let { "ChudTunes – ${it.title}" } ?: "ChudTunes",
             onAction = { fromTray() },
             menu = {
-                Item("Show ChudPlayer", onClick = { fromTray() })
+                Item("Show ChudTunes", onClick = { fromTray() })
                 Separator()
                 Item(if (player.paused || player.current == null) "Play" else "Pause", onClick = { player.togglePause() })
                 Item("Next", onClick = { player.next() })
                 Item("Previous", onClick = { player.previous() })
                 Separator()
-                Item("Exit ChudPlayer", onClick = { quit() })
+                Item("Exit ChudTunes", onClick = { quit() })
             },
         )
         fun submitSearch() {
@@ -254,13 +254,13 @@ fun main() {
             state = mainWindow,
             visible = windowVisible,
             undecorated = true,   // we draw our own Windows 7 style glass frame and buttons
-            title = player.current?.let { "${it.title} – ChudPlayer" } ?: "ChudPlayer",
+            title = player.current?.let { "${it.title} – ChudTunes" } ?: "ChudTunes",
             onKeyEvent = { handleShortcut(it, player) },
         ) {
             AppTheme {
                 Box(Modifier.fillMaxSize().background(Aero.bgDeep)) {
                     GlassWindowFrame(
-                        title = player.current?.let { "${it.title} – ChudPlayer" } ?: "ChudPlayer",
+                        title = player.current?.let { "${it.title} – ChudTunes" } ?: "ChudTunes",
                         maximizer = maximizer,
                         onMinimize = { mainWindow.isMinimized = true },
                         onClose = { if (settings.value.closeToTray) toTray() else quit() },

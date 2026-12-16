@@ -57,14 +57,14 @@ class SubsonicClient(
     /** Subsonic "token + salt" authentication. */
     private fun authParams(): String {
         val salt = (1..10).map { "abcdefghijklmnopqrstuvwxyz0123456789"[random.nextInt(36)] }.joinToString("")
-        return "u=${enc(user)}&t=${md5(password + salt)}&s=$salt&v=1.16.1&c=ChudPlayer&f=json"
+        return "u=${enc(user)}&t=${md5(password + salt)}&s=$salt&v=1.16.1&c=ChudTunes&f=json"
     }
 
     fun url(method: String, params: Map<String, String> = emptyMap()): String =
         "$base/rest/$method?" + authParams() + params.entries.joinToString("") { "&${it.key}=${enc(it.value)}" }
 
     private fun call(method: String, params: Map<String, String> = emptyMap()): JsonObject {
-        val req = Request.Builder().url(url(method, params)).header("User-Agent", "ChudPlayer").build()
+        val req = Request.Builder().url(url(method, params)).header("User-Agent", "ChudTunes").build()
         Http.client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw IllegalStateException("Squidify answered ${resp.code}")
             val root = json.parseToJsonElement(resp.body?.string().orEmpty()).jsonObject

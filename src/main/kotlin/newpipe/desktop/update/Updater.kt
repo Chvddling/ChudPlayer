@@ -21,13 +21,13 @@ import java.util.zip.ZipInputStream
 
 /** Version info baked in at build time (see genAppInfo in build.gradle.kts). */
 object AppInfo {
-    const val NAME = "ChudPlayer"
-    const val REPO = "Chvddling/ChudPlayer"
+    const val NAME = "ChudTunes"
+    const val REPO = "Chvddling/ChudTunes"
     /** The release file for this system. */
-    val ZIP_NAME = if (newpipe.desktop.Os.isWindows) "ChudPlayer-windows-x64.zip" else "ChudPlayer-linux-x64.tar.gz"
+    val ZIP_NAME = if (newpipe.desktop.Os.isWindows) "ChudTunes-windows-x64.zip" else "ChudTunes-linux-x64.tar.gz"
 
     private val props = Properties().apply {
-        AppInfo::class.java.getResourceAsStream("/chudplayer/appinfo.properties")?.use { load(it) }
+        AppInfo::class.java.getResourceAsStream("/chudtunes/appinfo.properties")?.use { load(it) }
     }
     val version: String = props.getProperty("version", "dev")
     val extractor: String = props.getProperty("extractor", "?")
@@ -57,9 +57,9 @@ fun openInBrowser(url: String) {
 }
 
 /**
- * Checks GitHub for a newer ChudPlayer release and installs it:
+ * Checks GitHub for a newer ChudTunes release and installs it:
  * download the zip, unpack it, then a small batch script waits for the app to close,
- * copies the new files over the old ones and starts ChudPlayer again.
+ * copies the new files over the old ones and starts ChudTunes again.
  */
 class Updater(private val scope: CoroutineScope) {
     data class Release(val version: String, val zipUrl: String, val pageUrl: String, val notes: String)
@@ -71,13 +71,15 @@ class Updater(private val scope: CoroutineScope) {
     private val json = Json { ignoreUnknownKeys = true }
 
     /**
-     * The app folder: the one holding ChudPlayer.exe on Windows, the "ChudPlayer" folder
-     * (with bin/ChudPlayer inside) on Linux. Null when running from Gradle (no self-update then).
+     * The app folder: the one holding ChudTunes.exe on Windows, the "ChudTunes" folder
+     * (with bin/ChudTunes inside) on Linux. Null when running from Gradle (no self-update then).
      */
     val appDir: File? = runCatching {
         val exe = ProcessHandle.current().info().command().orElse(null)?.let { File(it) }
-        if (newpipe.desktop.Os.isWindows) exe?.takeIf { it.name.equals("ChudPlayer.exe", ignoreCase = true) }?.parentFile
-        else exe?.takeIf { it.name == "ChudPlayer" && it.parentFile?.name == "bin" }?.parentFile?.parentFile
+        // Also the old launcher name, for installs updated from before the rename
+        val names = setOf("ChudTunes", "Chud" + "Player")
+        if (newpipe.desktop.Os.isWindows) exe?.takeIf { it.extension.equals("exe", true) && names.any { n -> it.nameWithoutExtension.equals(n, true) } }?.parentFile
+        else exe?.takeIf { it.name in names && it.parentFile?.name == "bin" }?.parentFile?.parentFile
     }.getOrNull()
 
     fun check(manual: Boolean) {
@@ -107,7 +109,7 @@ class Updater(private val scope: CoroutineScope) {
         val req = Request.Builder()
             .url("https://api.github.com/repos/${AppInfo.REPO}/releases/latest")
             .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "ChudPlayer/${AppInfo.version}")
+            .header("User-Agent", "ChudTunes/${AppInfo.version}")
             .build()
         Http.client.newCall(req).execute().use { resp ->
             if (resp.code == 404) return null
@@ -162,18 +164,18 @@ class Updater(private val scope: CoroutineScope) {
     }
 
     private fun canWrite(dir: File): Boolean = runCatching {
-        val probe = File(dir, ".chudplayer-write-test")
+        val probe = File(dir, ".chudtunes-write-test")
         probe.writeText("x"); probe.delete()
         true
     }.getOrDefault(false)
 
     private fun downloadAndUnpack(release: Release): File {
-        val root = File(System.getProperty("java.io.tmpdir"), "chudplayer-update")
+        val root = File(System.getProperty("java.io.tmpdir"), "chudtunes-update")
         root.deleteRecursively()
         root.mkdirs()
         val zip = File(root, AppInfo.ZIP_NAME)
 
-        val req = Request.Builder().url(release.zipUrl).header("User-Agent", "ChudPlayer/${AppInfo.version}").build()
+        val req = Request.Builder().url(release.zipUrl).header("User-Agent", "ChudTunes/${AppInfo.version}").build()
         Http.client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw IllegalStateException("Download failed (${resp.code})")
             val body = resp.body ?: throw IllegalStateException("Empty download")
@@ -200,14 +202,14 @@ class Updater(private val scope: CoroutineScope) {
         status = "Unpacking…"
         val unpacked = File(root, "unpacked").apply { mkdirs() }
         if (!newpipe.desktop.Os.isWindows) {
-            // Linux: a .tar.gz holding ChudPlayer/bin/ChudPlayer (tar keeps the file permissions)
+            // Linux: a .tar.gz holding ChudTunes/bin/ChudTunes (tar keeps the file permissions)
             if (!newpipe.desktop.Os.run("tar", "-xzf", zip.absolutePath, "-C", unpacked.absolutePath)) {
                 throw IllegalStateException("Could not unpack the update")
             }
             return unpacked.walkTopDown().maxDepth(4)
-                .firstOrNull { it.isFile && it.name == "ChudPlayer" && it.parentFile.name == "bin" }
+                .firstOrNull { it.isFile && it.name == "ChudTunes" && it.parentFile.name == "bin" }
                 ?.parentFile?.parentFile
-                ?: throw IllegalStateException("bin/ChudPlayer not found in the update")
+                ?: throw IllegalStateException("bin/ChudTunes not found in the update")
         }
         val rootPath = unpacked.canonicalPath + File.separator
         ZipInputStream(zip.inputStream().buffered()).use { zin ->
@@ -221,16 +223,16 @@ class Updater(private val scope: CoroutineScope) {
                 }
             }
         }
-        // The zip contains a ChudPlayer folder; find the folder that holds ChudPlayer.exe
+        // The zip contains a ChudTunes folder; find the folder that holds ChudTunes.exe
         return unpacked.walkTopDown().maxDepth(3)
-            .firstOrNull { it.isFile && it.name.equals("ChudPlayer.exe", ignoreCase = true) }
+            .firstOrNull { it.isFile && it.name.equals("ChudTunes.exe", ignoreCase = true) }
             ?.parentFile
-            ?: throw IllegalStateException("ChudPlayer.exe not found in the update")
+            ?: throw IllegalStateException("ChudTunes.exe not found in the update")
     }
 
-    /** Linux: wait for ChudPlayer to close, swap the folder contents, start it again. */
+    /** Linux: wait for ChudTunes to close, swap the folder contents, start it again. */
     private fun writeLinuxScript(newApp: File, appDir: File): File {
-        val script = File(System.getProperty("java.io.tmpdir"), "chudplayer-update.sh")
+        val script = File(System.getProperty("java.io.tmpdir"), "chudtunes-update.sh")
         fun q(f: File) = "'" + f.absolutePath.replace("'", "'\\''") + "'"
         val text = """
             #!/bin/sh
@@ -239,8 +241,8 @@ class Updater(private val scope: CoroutineScope) {
             sleep 1
             find ${q(appDir)} -mindepth 1 -maxdepth 1 -exec rm -rf {} +
             cp -a ${q(newApp)}/. ${q(appDir)}/
-            chmod +x ${q(File(appDir, "bin/ChudPlayer"))}
-            nohup ${q(File(appDir, "bin/ChudPlayer"))} >/dev/null 2>&1 &
+            chmod +x ${q(File(appDir, "bin/ChudTunes"))}
+            nohup ${q(File(appDir, "bin/ChudTunes"))} >/dev/null 2>&1 &
             rm -rf ${q(newApp.parentFile.parentFile)}
             rm -f "${'$'}0"
         """.trimIndent() + "\n"
@@ -250,10 +252,10 @@ class Updater(private val scope: CoroutineScope) {
     }
 
     private fun writeScript(newApp: File, appDir: File): File {
-        val script = File(System.getProperty("java.io.tmpdir"), "chudplayer-update.bat")
+        val script = File(System.getProperty("java.io.tmpdir"), "chudtunes-update.bat")
         val text = """
             @echo off
-            title ChudPlayer update
+            title ChudTunes update
             set "PID=%~1"
             :wait
             tasklist /FI "PID eq %PID%" 2>nul | find "%PID%" >nul
@@ -263,7 +265,7 @@ class Updater(private val scope: CoroutineScope) {
             )
             timeout /t 1 /nobreak >nul
             robocopy "${newApp.absolutePath}" "${appDir.absolutePath}" /MIR /R:5 /W:1 /NFL /NDL /NJH /NJS /NP >nul
-            start "" "${File(appDir, "ChudPlayer.exe").absolutePath}"
+            start "" "${File(appDir, "ChudTunes.exe").absolutePath}"
             rmdir /s /q "${newApp.parentFile.parentFile.absolutePath}" >nul 2>&1
             (goto) 2>nul & del "%~f0"
         """.trimIndent().replace("\n", "\r\n")

@@ -66,7 +66,7 @@ sealed interface MpvEvent {
 }
 
 /**
- * One mpv instance, audio only: ChudPlayer never decodes video, which keeps
+ * One mpv instance, audio only: ChudTunes never decodes video, which keeps
  * memory, CPU and network use low.
  */
 class Mpv(ytdlPath: String?, private val listener: (MpvEvent) -> Unit) {

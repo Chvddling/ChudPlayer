@@ -89,7 +89,7 @@ class RemoteServer(
             return (1..8).map { chars[r.nextInt(chars.length)] }.joinToString("")
         }
 
-        val pcName: String = runCatching { InetAddress.getLocalHost().hostName }.getOrDefault("ChudPlayer PC")
+        val pcName: String = runCatching { InetAddress.getLocalHost().hostName }.getOrDefault("ChudTunes PC")
 
         /** This PC's addresses on the home network, most likely first. */
         fun lanAddresses(): List<String> = runCatching {
@@ -107,7 +107,7 @@ class RemoteServer(
 
     /** What the QR code contains. */
     fun pairingLink(): String =
-        "chudplayer://pair?h=${lanAddresses().joinToString(",")}&p=$port&t=$token&n=${java.net.URLEncoder.encode(pcName, Charsets.UTF_8)}"
+        "chudtunes://pair?h=${lanAddresses().joinToString(",")}&p=$port&t=$token&n=${java.net.URLEncoder.encode(pcName, Charsets.UTF_8)}"
 
     fun start(port: Int, token: String) {
         stop()
@@ -400,7 +400,7 @@ class RemoteServer(
     private fun localJson(path: String?): JsonObject {
         val root = ui { musicRoot() }
         val dir = path?.takeIf { it.isNotBlank() }?.let(::File)?.takeIf { it.isDirectory } ?: root
-            ?: return buildJsonObject { put("name", "My Music"); put("error", "Choose a music folder in ChudPlayer's Settings") }
+            ?: return buildJsonObject { put("name", "My Music"); put("error", "Choose a music folder in ChudTunes's Settings") }
         val insideRoot = root != null && dir.absolutePath != root.absolutePath && dir.absolutePath.startsWith(root.absolutePath)
         return buildJsonObject {
             put("path", dir.absolutePath)

@@ -127,7 +127,7 @@ class Downloader(
 
     private fun squidify(job: Job, dir: File): File {
         val id = SubsonicClient.parse(job.item.url)?.second ?: throw IllegalStateException("not a Squidify song")
-        val req = Request.Builder().url(squid().url("download", mapOf("id" to id))).header("User-Agent", "ChudPlayer").build()
+        val req = Request.Builder().url(squid().url("download", mapOf("id" to id))).header("User-Agent", "ChudTunes").build()
         Http.client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw IllegalStateException("Squidify answered ${resp.code}")
             val body = resp.body ?: throw IllegalStateException("empty answer")
@@ -258,7 +258,7 @@ object FFmpeg {
     fun install() {
         ownDir.mkdirs()
         val archive = File(ownDir, if (win) "ffmpeg.zip.part" else "ffmpeg.tar.xz.part")
-        val req = Request.Builder().url(URL).header("User-Agent", "ChudPlayer/${AppInfo.version}").build()
+        val req = Request.Builder().url(URL).header("User-Agent", "ChudTunes/${AppInfo.version}").build()
         Http.client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw IllegalStateException("FFmpeg download failed (${resp.code})")
             resp.body?.byteStream()?.use { input -> archive.outputStream().use { input.copyTo(it) } }

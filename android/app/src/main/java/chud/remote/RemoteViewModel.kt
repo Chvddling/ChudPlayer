@@ -90,10 +90,11 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         return Connection(host, prefs.getInt("port", 8765), prefs.getString("token", "") ?: "", prefs.getString("name", "") ?: "")
     }
 
-    /** chudplayer://pair?h=192.168.1.5,10.0.0.3&p=8765&t=ABCD1234&n=DESKTOP */
+    /** chudtunes://pair?h=192.168.1.5,10.0.0.3&p=8765&t=ABCD1234&n=DESKTOP */
     fun pairFromQr(text: String) {
         val uri = runCatching { Uri.parse(text) }.getOrNull()
-        if (uri == null || uri.scheme != "chudplayer") { connectError = "That's not a ChudPlayer QR code."; return }
+        // "chudplayer" = codes from before the app was renamed
+        if (uri == null || (uri.scheme != "chudtunes" && uri.scheme != "chud" + "player")) { connectError = "That's not a ChudTunes QR code."; return }
         val hosts = uri.getQueryParameter("h")?.split(',')?.filter { it.isNotBlank() }.orEmpty()
         val port = uri.getQueryParameter("p")?.toIntOrNull() ?: 8765
         val token = uri.getQueryParameter("t").orEmpty()
@@ -125,7 +126,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
             }
             pairing = false
             if (ok == null) {
-                connectError = "Couldn't reach ChudPlayer (${lastError ?: "no answer"}). Same Wi-Fi? Phone remote turned on?"
+                connectError = "Couldn't reach ChudTunes (${lastError ?: "no answer"}). Same Wi-Fi? Phone remote turned on?"
                 return@launch
             }
             prefs.edit().putString("host", ok.host).putInt("port", ok.port).putString("token", ok.token).putString("name", ok.name).apply()

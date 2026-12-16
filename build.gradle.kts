@@ -14,7 +14,7 @@ val appVersion = (findProperty("appVersion") as String?) ?: "1.0.0"
 val extractorVersion = (findProperty("extractorVersion") as String?)
     ?: file("extractor.version").readText().trim()
 
-group = "chudplayer"
+group = "chudtunes"
 version = appVersion
 
 kotlin {
@@ -52,7 +52,7 @@ val genAppInfo by tasks.registering {
     inputs.property("extractor", ex)
     outputs.dir(outDir)
     doLast {
-        val f = outDir.get().file("chudplayer/appinfo.properties").asFile
+        val f = outDir.get().file("chudtunes/appinfo.properties").asFile
         f.parentFile.mkdirs()
         f.writeText("version=$v\nextractor=$ex\n")
     }
@@ -78,9 +78,9 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb)
-            packageName = "ChudPlayer"
+            packageName = "ChudTunes"
             packageVersion = appVersion
-            description = "ChudPlayer - NewPipe-style YouTube and SoundCloud player"
+            description = "ChudTunes - NewPipe-style YouTube and SoundCloud player"
             vendor = "Chuddling"
             includeAllModules = true
 
@@ -88,15 +88,15 @@ compose.desktop {
             appResourcesRootDir.set(project.layout.projectDirectory.dir("native-resources"))
 
             windows {
-                menuGroup = "ChudPlayer"
+                menuGroup = "ChudTunes"
                 perUserInstall = true
                 shortcut = true
                 dirChooser = true
                 upgradeUuid = "5b0c8f7e-3f7a-4d0e-9a51-6d2a1e8c4b17"
-                iconFile.set(project.file("packaging/chudplayer.ico"))
+                iconFile.set(project.file("packaging/chudtunes.ico"))
             }
             linux {
-                iconFile.set(project.file("packaging/chudplayer.png"))
+                iconFile.set(project.file("packaging/chudtunes.png"))
                 shortcut = true
                 menuGroup = "AudioVideo"
                 appCategory = "AudioVideo"

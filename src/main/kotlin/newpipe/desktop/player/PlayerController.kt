@@ -45,7 +45,7 @@ class PlayerController(
     var details by mutableStateOf<StreamDetails?>(null); private set
     var sourceLabel by mutableStateOf(""); private set
     /** false while playing something without a picture (SoundCloud, audio mode). */
-    /** ChudPlayer is audio only (no video decoding, to save memory). */
+    /** ChudTunes is audio only (no video decoding, to save memory). */
     val hasVideo = false
     /** Set when NewPipeExtractor failed and yt-dlp is playing instead. */
     var backupNotice by mutableStateOf<String?>(null); private set

@@ -151,7 +151,7 @@ private fun TopBar(vm: RemoteViewModel) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                when (vm.tab) { Tab.PLAYING -> "ChudPlayer Remote"; Tab.QUEUE -> "Queue"; Tab.SEARCH -> "Search"; Tab.LIBRARY -> "Library" },
+                when (vm.tab) { Tab.PLAYING -> "ChudTunes Remote"; Tab.QUEUE -> "Queue"; Tab.SEARCH -> "Search"; Tab.LIBRARY -> "Library" },
                 color = Aero.bright, fontWeight = FontWeight.Bold, fontSize = 16.sp,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -210,16 +210,16 @@ private fun PairScreen(vm: RemoteViewModel) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Spacer(Modifier.height(30.dp))
-        Orb(Icons.Filled.PlayArrow, "ChudPlayer", 96.dp, primary = true) {}
-        Text("ChudPlayer Remote", color = Aero.bright, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Orb(Icons.Filled.PlayArrow, "ChudTunes", 96.dp, primary = true) {}
+        Text("ChudTunes Remote", color = Aero.bright, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text(
-            "On your PC open ChudPlayer → Settings → Phone remote, turn it on, then scan the QR code.",
+            "On your PC open ChudTunes → Settings → Phone remote, turn it on, then scan the QR code.",
             color = Aero.dim, fontSize = 14.sp,
         )
         GlossButton(
             if (vm.pairing) "Connecting…" else "Scan QR code",
             {
-                scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan the code in ChudPlayer's Settings").setBeepEnabled(false).setOrientationLocked(false))
+                scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan the code in ChudTunes's Settings").setBeepEnabled(false).setOrientationLocked(false))
             },
             brush = Gloss.blue, textColor = Aero.onAccent, bold = true, height = 48.dp, enabled = !vm.pairing,
             modifier = Modifier.fillMaxWidth(),
@@ -253,7 +253,7 @@ private fun SettingsSheet(vm: RemoteViewModel, onClose: () -> Unit) {
         }
         val c = vm.connection
         Text("PC: ${vm.state.pc.ifEmpty { c?.name.orEmpty() }}  (${c?.host}:${c?.port})", color = Aero.dim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 8.dp))
-        if (vm.state.version.isNotEmpty()) Text("ChudPlayer v${vm.state.version}", color = Aero.dim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 8.dp))
+        if (vm.state.version.isNotEmpty()) Text("ChudTunes v${vm.state.version}", color = Aero.dim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 8.dp))
         SheetAction(if (vm.volumeKeys) "Phone volume buttons control the PC: on" else "Phone volume buttons control the PC: off") { vm.changeVolumeKeys(!vm.volumeKeys) }
         SheetAction("Connect to a different PC (scan again)", Color(0xFFFF8A80)) { onClose(); vm.forget() }
     }

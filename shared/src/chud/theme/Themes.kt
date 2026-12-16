@@ -13,7 +13,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /*
- * ChudPlayer themes, shared by the Windows app and the phone remote
+ * ChudTunes themes, shared by the Windows app and the phone remote
  * (both builds compile this folder). Everything is plain Compose colours and
  * brushes, so each platform only maps the fonts.
  */

@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** The phone's volume buttons change ChudPlayer's volume (while this app is open). */
+    /** The phone's volume buttons change ChudTunes's volume (while this app is open). */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val volumeKey = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
         if (volumeKey && vm.volumeKeys && vm.connected) {

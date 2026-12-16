@@ -41,7 +41,7 @@ fun MiniPlayerWindow(player: PlayerController, onClose: () -> Unit, onRestore: (
         icon = newpipe.desktop.AppIcon,
         onCloseRequest = onClose,
         state = state,
-        title = "ChudPlayer – mini player",
+        title = "ChudTunes – mini player",
         alwaysOnTop = true,
         resizable = false,
     ) {

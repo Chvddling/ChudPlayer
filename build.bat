@@ -1,11 +1,11 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
-title ChudPlayer - build
+title ChudTunes - build
 cd /d "%~dp0"
 set "LOG=%~dp0build-log.txt"
 
 echo ==================================================
-echo    ChudPlayer - build helper
+echo    ChudTunes - build helper
 echo ==================================================
 echo.
 

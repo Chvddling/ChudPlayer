@@ -22,7 +22,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * A private, self-updating copy of yt-dlp (%APPDATA%\ChudPlayer\bin\yt-dlp.exe).
+ * A private, self-updating copy of yt-dlp (%APPDATA%\ChudTunes\bin\yt-dlp.exe).
  * yt-dlp usually gets YouTube fixes within hours, so it is the backup whenever
  * NewPipeExtractor is broken: for search, and (through mpv) for playback.
  */
@@ -63,7 +63,7 @@ object YtDlp {
     private fun download() {
         exe.parentFile.mkdirs()
         val tmp = File(exe.parentFile, exe.name + ".part")
-        val req = Request.Builder().url(DOWNLOAD_URL).header("User-Agent", "ChudPlayer/${AppInfo.version}").build()
+        val req = Request.Builder().url(DOWNLOAD_URL).header("User-Agent", "ChudTunes/${AppInfo.version}").build()
         Http.client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw IllegalStateException("download failed (${resp.code})")
             resp.body?.byteStream()?.use { input -> tmp.outputStream().use { input.copyTo(it) } }

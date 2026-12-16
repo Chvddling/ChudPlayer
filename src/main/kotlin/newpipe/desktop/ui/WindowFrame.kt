@@ -61,7 +61,7 @@ import java.awt.event.MouseEvent
 import kotlin.math.max
 
 /*
- * Windows 7 style window frame for ChudPlayer's main window (the window itself is undecorated):
+ * Windows 7 style window frame for ChudTunes's main window (the window itself is undecorated):
  * a smoked-glass border, a glass title bar you can drag (double-click = maximize),
  * the glossy minimize / maximize / close buttons, and invisible edges to resize.
  */

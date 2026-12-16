@@ -2,7 +2,7 @@ package newpipe.desktop
 
 import java.io.File
 
-/** Which system ChudPlayer runs on (Windows or Linux). */
+/** Which system ChudTunes runs on (Windows or Linux). */
 object Os {
     val isWindows: Boolean = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
     val isLinux: Boolean = !isWindows

@@ -96,7 +96,7 @@ private fun ThemeSwatch(t: chud.theme.ChudTheme, selected: Boolean, onClick: () 
     }
 }
 
-/** ChudPlayer settings: music folder, updates, yt-dlp backup, Squidify server. */
+/** ChudTunes settings: music folder, updates, yt-dlp backup, Squidify server. */
 @Composable
 fun SettingsWindow(
     settings: SettingsStore,
@@ -113,7 +113,7 @@ fun SettingsWindow(
         icon = newpipe.desktop.AppIcon,
         onCloseRequest = onClose,
         state = state,
-        title = "ChudPlayer – Settings",
+        title = "ChudTunes – Settings",
         onKeyEvent = { if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { onClose(); true } else false },
     ) {
         AppTheme {
@@ -123,7 +123,7 @@ fun SettingsWindow(
             ) {
                 // ---------- Theme ----------
                 Section("Theme") {
-                    Text("How ChudPlayer looks. The phone remote follows this unless you pick its own theme there.", color = Aero.textDim, fontSize = 11.sp)
+                    Text("How ChudTunes looks. The phone remote follows this unless you pick its own theme there.", color = Aero.textDim, fontSize = 11.sp)
                     val current = chud.theme.ThemeState.current
                     chud.theme.Themes.all.chunked(3).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -154,9 +154,9 @@ fun SettingsWindow(
                 }
 
                 // ---------- Phone remote ----------
-                Section("Phone remote (ChudPlayer Remote app)") {
+                Section("Phone remote (ChudTunes Remote app)") {
                     Text(
-                        "Control ChudPlayer from your Android phone on the same Wi-Fi. Off = nothing runs and no memory is used.",
+                        "Control ChudTunes from your Android phone on the same Wi-Fi. Off = nothing runs and no memory is used.",
                         color = Aero.textDim, fontSize = 11.sp,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -184,14 +184,14 @@ fun SettingsWindow(
                         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             QrCode(remote.pairingLink(), 200.dp)
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("1. Install ChudPlayer Remote on your phone", color = Aero.text, fontSize = 12.sp)
+                                Text("1. Install ChudTunes Remote on your phone", color = Aero.text, fontSize = 12.sp)
                                 Text("2. Open it and tap “Scan QR code”", color = Aero.text, fontSize = 12.sp)
                                 Text("Or type it in by hand:", color = Aero.textDim, fontSize = 11.sp)
                                 val addrs = RemoteServer.lanAddresses()
                                 Text("Address: " + (addrs.firstOrNull() ?: "?") + "   Port: ${remote.port}", color = Aero.textBright, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 Text("Pairing code: ${remote.token}", color = Aero.textBright, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 if (addrs.size > 1) Text("Other addresses: " + addrs.drop(1).joinToString(), color = Aero.textDim, fontSize = 11.sp)
-                                Text("If Windows asks about the firewall, allow ChudPlayer on private networks.", color = Aero.textDim, fontSize = 11.sp)
+                                Text("If Windows asks about the firewall, allow ChudTunes on private networks.", color = Aero.textDim, fontSize = 11.sp)
                             }
                         }
                     }
@@ -200,16 +200,16 @@ fun SettingsWindow(
                 // ---------- Tray ----------
                 Section("System tray") {
                     var tray by remember { mutableStateOf(settings.value.closeToTray) }
-                    Toggle("Close button sends ChudPlayer to the tray", tray) {
+                    Toggle("Close button sends ChudTunes to the tray", tray) {
                         tray = it
                         settings.update { s -> s.copy(closeToTray = it) }
                     }
-                    Text("Use “To tray” in the bottom bar any time. Click the tray icon to bring ChudPlayer back; right-click it for play/pause, next and exit.", color = Aero.textDim, fontSize = 11.sp)
+                    Text("Use “To tray” in the bottom bar any time. Click the tray icon to bring ChudTunes back; right-click it for play/pause, next and exit.", color = Aero.textDim, fontSize = 11.sp)
                 }
 
                 // ---------- Updates ----------
                 Section("Updates") {
-                    Text("ChudPlayer v${AppInfo.version} · NewPipeExtractor ${AppInfo.extractor}", color = Aero.text, fontSize = 12.sp)
+                    Text("ChudTunes v${AppInfo.version} · NewPipeExtractor ${AppInfo.extractor}", color = Aero.text, fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Toggle("Check for updates at startup", autoUpdate) { onToggleAutoUpdate() }
                         GlossButton("Check now", { updater.check(manual = true) }, enabled = !updater.busy)
@@ -256,7 +256,7 @@ fun SettingsWindow(
                         GlossButton("Reset to Squidify guest", {
                             url = "https://www.squidify.net"; user = "Guest"; pass = "Guest"; saved = false
                         })
-                        if (saved) Text("Saved — takes effect after restarting ChudPlayer.", color = Aero.textDim, fontSize = 11.sp)
+                        if (saved) Text("Saved — takes effect after restarting ChudTunes.", color = Aero.textDim, fontSize = 11.sp)
                     }
                     Text("Works with any Subsonic / Navidrome server.", color = Aero.textDim, fontSize = 11.sp)
                 }
@@ -265,7 +265,7 @@ fun SettingsWindow(
                 Section("About") {
                     Text("Your playlists, history and settings are in ${newpipe.desktop.data.AppDirs.dir.absolutePath}", color = Aero.textDim, fontSize = 11.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GlossButton("ChudPlayer on GitHub", { openInBrowser("https://github.com/${AppInfo.REPO}") })
+                        GlossButton("ChudTunes on GitHub", { openInBrowser("https://github.com/${AppInfo.REPO}") })
                         GlossButton("Open data folder", {
                             runCatching { java.awt.Desktop.getDesktop().open(newpipe.desktop.data.AppDirs.dir) }
                         })

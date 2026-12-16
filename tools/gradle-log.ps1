@@ -17,7 +17,7 @@ function Out-Both([string]$line) {
 
 $code = 1
 try {
-    Out-Both "ChudPlayer build log - $(Get-Date -Format s) - task: $Task"
+    Out-Both "ChudTunes build log - $(Get-Date -Format s) - task: $Task"
     Out-Both "Windows: $([Environment]::OSVersion.VersionString) / PowerShell $($PSVersionTable.PSVersion)"
     Out-Both "Folder: $(Get-Location)"
     Out-Both "JAVA_HOME: $env:JAVA_HOME"

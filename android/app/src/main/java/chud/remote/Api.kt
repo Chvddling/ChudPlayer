@@ -21,9 +21,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
-// ======================= data (mirrors ChudPlayer's JSON) =======================
+// ======================= data (mirrors ChudTunes's JSON) =======================
 
-/** A video / song. Same fields as ChudPlayer's VideoItem. */
+/** A video / song. Same fields as ChudTunes's VideoItem. */
 @Serializable
 data class Item(
     val url: String,
@@ -106,7 +106,7 @@ data class LocalDir(
 @Serializable
 data class Ping(val ok: Boolean = false, val pc: String = "", val version: String = "")
 
-/** Where ChudPlayer is and the pairing code. */
+/** Where ChudTunes is and the pairing code. */
 data class Connection(val host: String, val port: Int, val token: String, val name: String)
 
 fun serviceName(id: Int) = when (id) { 1 -> "SoundCloud"; 100 -> "Squidify"; 200 -> "My Music"; else -> "YouTube" }
@@ -131,12 +131,12 @@ class Api(val conn: Connection) {
     private suspend fun <T> get(path: String, ser: KSerializer<T>): T = withContext(Dispatchers.IO) {
         client.newCall(request(path).build()).execute().use { r ->
             if (r.code == 401) throw IllegalStateException("Wrong pairing code")
-            if (!r.isSuccessful) throw IllegalStateException("ChudPlayer answered ${r.code}")
+            if (!r.isSuccessful) throw IllegalStateException("ChudTunes answered ${r.code}")
             json.decodeFromString(ser, r.body!!.string())
         }
     }
 
-    /** Thumbnail through ChudPlayer (works for YouTube, SoundCloud, Squidify and local album art). */
+    /** Thumbnail through ChudTunes (works for YouTube, SoundCloud, Squidify and local album art). */
     fun img(url: String?): String? = url?.let { "$base/api/img?u=${enc(it)}&t=${enc(conn.token)}" }
 
     suspend fun ping(): Ping = get("/api/ping", Ping.serializer())
@@ -156,7 +156,7 @@ class Api(val conn: Connection) {
         val body = buildJsonObject { put("a", action); extra() }.toString()
             .toRequestBody("application/json".toMediaType())
         client.newCall(request("/api/cmd").post(body).build()).execute().use { r ->
-            if (!r.isSuccessful) throw IllegalStateException("ChudPlayer answered ${r.code}")
+            if (!r.isSuccessful) throw IllegalStateException("ChudTunes answered ${r.code}")
             json.parseToJsonElement(r.body!!.string()) as JsonObject
         }
     }
@@ -164,11 +164,11 @@ class Api(val conn: Connection) {
     fun itemJson(i: Item): JsonElement = json.encodeToJsonElement(Item.serializer(), i)
     fun itemsJson(list: List<Item>): JsonElement = json.encodeToJsonElement(ListSerializer(Item.serializer()), list)
 
-    /** Live player state pushed by ChudPlayer (Server-Sent Events). Ends when the connection drops. */
+    /** Live player state pushed by ChudTunes (Server-Sent Events). Ends when the connection drops. */
     fun events(): Flow<PlayerState> = flow {
         streamClient.newCall(request("/api/events").build()).execute().use { r ->
             if (r.code == 401) throw IllegalStateException("Wrong pairing code")
-            if (!r.isSuccessful) throw IllegalStateException("ChudPlayer answered ${r.code}")
+            if (!r.isSuccessful) throw IllegalStateException("ChudTunes answered ${r.code}")
             val source = r.body!!.source()
             while (true) {
                 val line = source.readUtf8Line() ?: break

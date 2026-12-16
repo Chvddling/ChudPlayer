@@ -19,4 +19,4 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ChudPlayer"
+rootProject.name = "ChudTunes"

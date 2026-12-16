@@ -2,7 +2,7 @@ name: Build & release
 
 # Runs on every push to main, on demand, and every day.
 # The daily run checks for a new NewPipeExtractor release; if there is one it bumps
-# extractor.version, commits it, and builds + publishes a new ChudPlayer release.
+# extractor.version, commits it, and builds + publishes a new ChudTunes release.
 on:
   push:
     branches: [main]
@@ -99,16 +99,24 @@ jobs:
           done
           echo "JitPack never returned 200, trying the build anyway"
 
-      - name: Build ChudPlayer
+      - name: Build ChudTunes
         shell: bash
         run: ./gradlew createDistributable -PappVersion=$APP_VERSION --console=plain --stacktrace
 
       - name: Package zip
         shell: pwsh
         run: |
-          $app = "build/compose/binaries/main/app/ChudPlayer"
-          if (-not (Test-Path "$app/ChudPlayer.exe")) { throw "ChudPlayer.exe was not built" }
-          Compress-Archive -Path $app -DestinationPath ChudPlayer-windows-x64.zip -Force
+          $app = "build/compose/binaries/main/app/ChudTunes"
+          if (-not (Test-Path "$app/ChudTunes.exe")) { throw "ChudTunes.exe was not built" }
+          Compress-Archive -Path $app -DestinationPath ChudTunes-windows-x64.zip -Force
+          # For installs from before the rename: their updater looks for ChudPlayer-windows-x64.zip
+          # with ChudPlayer.exe inside. Same app, plus the launcher under its old name.
+          $legacy = "legacy/ChudTunes"
+          New-Item -ItemType Directory -Force legacy | Out-Null
+          Copy-Item -Recurse $app $legacy
+          Copy-Item "$legacy/ChudTunes.exe" "$legacy/ChudPlayer.exe"
+          Copy-Item "$legacy/app/ChudTunes.cfg" "$legacy/app/ChudPlayer.cfg"
+          Compress-Archive -Path $legacy -DestinationPath ChudPlayer-windows-x64.zip -Force
 
       - name: Publish release
         shell: bash
@@ -116,17 +124,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ex=$(tr -d '[:space:]' < extractor.version)
-          notes="ChudPlayer $APP_VERSION
+          notes="ChudTunes $APP_VERSION
 
           - NewPipeExtractor: $ex
           - Commit: ${GITHUB_SHA::7}
 
-          **Windows:** download ChudPlayer-windows-x64.zip, unzip it anywhere you can write to (e.g. Documents or D:\\Apps), run ChudPlayer.exe.
-          **Linux:** install libmpv first (Debian/Ubuntu/Mint: \`sudo apt install libmpv2\` — or libmpv1 on older Ubuntu, Fedora: \`mpv-libs\`, Arch: \`mpv\`). Then unpack ChudPlayer-linux-x64.tar.gz in your home folder and run ChudPlayer/bin/ChudPlayer (\`ChudPlayer/add-to-menu.sh\` adds it to your app menu). Or install ChudPlayer-linux-x64.deb (no self-update).
-          **Phone remote:** ChudPlayerRemote.apk.
-          **Update:** ChudPlayer checks for new versions at startup and updates itself (button in the bottom bar)."
-          gh release create "v$APP_VERSION" ChudPlayer-windows-x64.zip \
-            --title "ChudPlayer $APP_VERSION" \
+          **Windows:** download ChudTunes-windows-x64.zip, unzip it anywhere you can write to (e.g. Documents or D:\\Apps), run ChudTunes.exe.
+          **Linux:** install libmpv first (Debian/Ubuntu/Mint: \`sudo apt install libmpv2\` — or libmpv1 on older Ubuntu, Fedora: \`mpv-libs\`, Arch: \`mpv\`). Then unpack ChudTunes-linux-x64.tar.gz in your home folder and run ChudTunes/bin/ChudTunes (\`ChudTunes/add-to-menu.sh\` adds it to your app menu). Or install ChudTunes-linux-x64.deb (no self-update).
+          **Phone remote:** ChudTunesRemote.apk.
+          _ChudPlayer-* files: the same app for copies installed before the rename to ChudTunes (their updater uses them); new installs can ignore them._
+          **Update:** ChudTunes checks for new versions at startup and updates itself (button in the bottom bar)."
+          gh release create "v$APP_VERSION" ChudTunes-windows-x64.zip ChudPlayer-windows-x64.zip \
+            --title "ChudTunes $APP_VERSION" \
             --notes "$notes" \
             --target "$(git rev-parse HEAD)"
 
@@ -156,24 +165,29 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build ChudPlayer for Linux
+      - name: Build ChudTunes for Linux
         run: |
           chmod +x gradlew
           ./gradlew createDistributable packageDeb -PappVersion=$APP_VERSION --console=plain --stacktrace
 
       - name: Package tar.gz and deb
         run: |
-          app=build/compose/binaries/main/app/ChudPlayer
-          test -x "$app/bin/ChudPlayer"
+          app=build/compose/binaries/main/app/ChudTunes
+          test -x "$app/bin/ChudTunes"
           cp packaging/linux/add-to-menu.sh "$app/"
-          cp packaging/chudplayer.png "$app/lib/ChudPlayer.png"
-          tar -czf ChudPlayer-linux-x64.tar.gz -C build/compose/binaries/main/app ChudPlayer
-          cp build/compose/binaries/main/deb/*.deb ChudPlayer-linux-x64.deb
+          cp packaging/chudtunes.png "$app/lib/ChudTunes.png"
+          tar -czf ChudTunes-linux-x64.tar.gz -C build/compose/binaries/main/app ChudTunes
+          cp build/compose/binaries/main/deb/*.deb ChudTunes-linux-x64.deb
+          # For installs from before the rename (old updater wants ChudPlayer-linux-x64.tar.gz with bin/ChudPlayer)
+          mkdir -p legacy && cp -a "$app" legacy/ChudTunes
+          cp -a legacy/ChudTunes/bin/ChudTunes legacy/ChudTunes/bin/ChudPlayer
+          cp legacy/ChudTunes/lib/app/ChudTunes.cfg legacy/ChudTunes/lib/app/ChudPlayer.cfg
+          tar -czf ChudPlayer-linux-x64.tar.gz -C legacy ChudTunes
 
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "v$APP_VERSION" ChudPlayer-linux-x64.tar.gz ChudPlayer-linux-x64.deb --clobber
+        run: gh release upload "v$APP_VERSION" ChudTunes-linux-x64.tar.gz ChudTunes-linux-x64.deb ChudPlayer-linux-x64.tar.gz --clobber
 
   android:
     # The phone remote app, attached to the same release as the Windows build.
@@ -193,7 +207,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build ChudPlayer Remote (APK)
+      - name: Build ChudTunes Remote (APK)
         run: |
           chmod +x gradlew
           ./gradlew -p android assembleRelease -PappVersion=$APP_VERSION --console=plain --stacktrace
@@ -202,5 +216,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk ChudPlayerRemote.apk
-          gh release upload "v$APP_VERSION" ChudPlayerRemote.apk --clobber
+          cp android/app/build/outputs/apk/release/app-release.apk ChudTunesRemote.apk
+          gh release upload "v$APP_VERSION" ChudTunesRemote.apk --clobber

@@ -134,7 +134,7 @@ fun LcdDisplay(player: PlayerController, modifier: Modifier = Modifier) {
         ) {
             val item = player.current
             if (item == null) {
-                Text("ChudPlayer", color = Aero.lcdText, fontWeight = FontWeight.Bold, fontSize = 12.sp, style = glow)
+                Text("ChudTunes", color = Aero.lcdText, fontWeight = FontWeight.Bold, fontSize = 12.sp, style = glow)
                 Text("Nothing playing", color = Aero.lcdDim, fontSize = 11.sp)
             } else {
                 val title = player.details?.item?.title ?: item.title
@@ -331,11 +331,11 @@ fun StatusBar(
                 ContextMenuItem("Check for updates now") { updater.check(manual = true) },
                 ContextMenuItem(if (autoUpdate) "Turn off automatic update checks" else "Turn on automatic update checks") { onToggleAutoUpdate() },
                 ContextMenuItem("Update yt-dlp backup now") { onUpdateYtDlp() },
-                ContextMenuItem("Open ChudPlayer on GitHub") { openInBrowser("https://github.com/${AppInfo.REPO}") },
+                ContextMenuItem("Open ChudTunes on GitHub") { openInBrowser("https://github.com/${AppInfo.REPO}") },
             )
         }) {
             Text(
-                "ChudPlayer v${AppInfo.version} · NewPipeExtractor ${AppInfo.extractor}" +
+                "ChudTunes v${AppInfo.version} · NewPipeExtractor ${AppInfo.extractor}" +
                     (if (YtDlp.status.isNotEmpty()) " · ${YtDlp.status}" else ""),
                 color = Aero.label,
                 fontSize = 11.sp,

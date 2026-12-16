@@ -12,15 +12,20 @@ import java.util.concurrent.Executors
 
 object AppDirs {
     /**
-     * %APPDATA%\ChudPlayer on Windows, ~/.config/ChudPlayer on Linux.
-     * Data from the old "NewPipeDesktop" folder is copied over once.
+     * %APPDATA%\ChudTunes on Windows, ~/.config/ChudTunes on Linux.
+     * Settings, history, playlists and helper programs from the old "ChudPlayer" folder
+     * (the app's previous name) are moved over once; the older "NewPipeDesktop" folder is copied.
      */
     val dir: File = run {
         val base = if (newpipe.desktop.Os.isWindows) File(System.getenv("APPDATA") ?: System.getProperty("user.home"))
         else File(System.getenv("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() } ?: (System.getProperty("user.home") + "/.config"))
-        val dir = File(base, "ChudPlayer")
-        val old = File(base, "NewPipeDesktop")
-        if (!dir.exists() && old.isDirectory) runCatching { old.copyRecursively(dir, overwrite = false) }
+        val dir = File(base, "ChudTunes")
+        val previous = File(base, "Chud" + "Player")   // the app's old name
+        val older = File(base, "NewPipeDesktop")
+        if (!dir.exists() && previous.isDirectory) {
+            if (!previous.renameTo(dir)) runCatching { previous.copyRecursively(dir, overwrite = false) }
+        }
+        if (!dir.exists() && older.isDirectory) runCatching { older.copyRecursively(dir, overwrite = false) }
         dir.apply { mkdirs() }
     }
 }
@@ -45,7 +50,7 @@ data class Settings(
     val autoplay: Boolean = true,
     val volume: Int = 100,
     val mode: String = "VIDEO",
-    /** Check GitHub for a new ChudPlayer version at startup. */
+    /** Check GitHub for a new ChudTunes version at startup. */
     val autoUpdate: Boolean = true,
     /** Keep a copy of yt-dlp up to date and use it when NewPipeExtractor fails. */
     val ytDlpBackup: Boolean = true,
@@ -63,9 +68,9 @@ data class Settings(
     val musicFolder: String = "",
     /** The folder that was open last time in "My Music". */
     val lastLocalFolder: String = "",
-    /** The X button hides ChudPlayer in the tray instead of closing it. */
+    /** The X button hides ChudTunes in the tray instead of closing it. */
     val closeToTray: Boolean = false,
-    /** Phone remote (ChudPlayer Remote app). Off by default. */
+    /** Phone remote (ChudTunes Remote app). Off by default. */
     val remoteEnabled: Boolean = false,
     val remotePort: Int = 8765,
     val remoteToken: String = "",
@@ -137,7 +142,7 @@ data class Playlist(
 
 private val playlistsSerializer = ListSerializer(Playlist.serializer())
 
-/** Local playlists, saved to %APPDATA%\ChudPlayer\playlists.json. Call from the UI thread. */
+/** Local playlists, saved to %APPDATA%\ChudTunes\playlists.json. Call from the UI thread. */
 class PlaylistStore {
     private val file = File(AppDirs.dir, "playlists.json")
 

@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "ChudPlayerRemote"
+rootProject.name = "ChudTunesRemote"
 include(":app")
